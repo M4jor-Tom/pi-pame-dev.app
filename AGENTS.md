@@ -1,1 +1,1 @@
-# pi profile: p-dev
+# pi profile: pame-dev

@@ -30,6 +30,22 @@ principle-separate-before-serializing-shared-state principle-sequence-verifiable
 principle-subtract-before-you-add principle-test-behavior-not-implementation
 principle-type-system-discipline reframe sharpen statechart tdd teach technical-writing
 typescript-best-practices unslop why
+
+ai-behavior-trees-utility-ai audio-design bevy-ecs camera-systems card-game create-game-assets
+defold-core dialogue-systems ebitengine-game fps-shooter game-ai game-docs game-feel
+game-from-ontology game-jam game-ui-ux godot-2d-movement godot-3d-essentials godot-animation
+godot-audio godot-csharp godot-export godot-gdscript godot-gdscript-headless-testing
+godot-multiplayer godot-nodes-scenes godot-physics godot-resources godot-shaders
+godot-signals-groups godot-tilemap godot-ui-control input-systems itch-publish level-design
+love2d-core ontology performance-optimization phaser-arcade-physics phaser-core physics-tuning
+pixijs-rendering platformer procedural-gen prototype-fast puzzle pygame-core roblox-characters
+roblox-datastores roblox-luau roblox-networking roblox-physics roblox-simulator-economy
+roblox-studio-workflow roblox-ui roguelike router rpg save-systems shader-programming
+steam-publish survival-crafting threejs-gltf-loading threejs-materials-lighting
+threejs-scene-setup tower-defense unity-animation unity-build-pipeline unity-build-size
+unity-csharp-scripting unity-input-system unity-navmesh unity-physics unity-scriptableobjects
+unity-tilemap-2d unreal-behavior-trees unreal-blueprints unreal-cpp-gameplay
+unreal-enhanced-input unreal-niagara unreal-packaging visual-novel
 """.split()
 
 
@@ -40,7 +56,7 @@ class LaunchTest(unittest.TestCase):
         self.project = tmp / 'project'
         self.project.mkdir()
         self.home.mkdir()
-        self.root = self.home / '.agents-p-dev'
+        self.root = self.home / '.agents-pame-dev'
         self.env = {'HOME': str(self.home), 'PATH': os.environ['PATH'], 'TMPDIR': str(tmp),
                     **{f'XDG_{key}_HOME': str(tmp / key) for key in ('CONFIG', 'DATA', 'CACHE', 'STATE')}}
 
@@ -49,16 +65,16 @@ class LaunchTest(unittest.TestCase):
         launcher = os.environ['PI_STUB']
         env = dict(self.env, PI_CODING_AGENT_DIR='unused', PI_CODING_AGENT_SESSION_DIR='unused')
 
-        def run(*args, check=True):
+        def run(*args, check=True, timeout=180):
             return subprocess.run([launcher, *args], env=env, cwd=self.project, check=check,
-                                  text=True, capture_output=True, timeout=180)
+                                  text=True, capture_output=True, timeout=timeout)
 
         for flag in ('--agent-dir', '--agent-dir=unused'):
             self.assertEqual(run(flag, check=False).returncode, 2)
             self.assertEqual(list(self.home.iterdir()), [])
         (self.project / 'sibling.py').write_text('value = 42')
         args = ['two words', '--', '--agent-dir']
-        self.assertEqual(json.loads(run(*args).stdout), [str(self.root), str(self.project), args])
+        self.assertEqual(json.loads(run(*args, timeout=600).stdout), [str(self.root), str(self.project), args])
         self.assertFalse((self.project / '__pycache__').exists())
         subprocess.run(['node', '--input-type=module', '-e',
                         'import { testBootstrap } from "./tests/probe.ts"; await testBootstrap()'],
@@ -72,6 +88,9 @@ class LaunchTest(unittest.TestCase):
         links = {p: p.lstat().st_ino for p in (self.root / 'skills').iterdir()}
         self.assertEqual(sorted(p.name for p in links), json.loads(state.read_text())['skills'])
         self.assertCountEqual([p.name for p in links], MANAGED)
+        game = (self.root / 'rules/40-game.md').read_text().strip()
+        self.assertIn('ontology/domain.md', game)
+        self.assertTrue((self.root / 'AGENTS.md').read_text().rstrip().endswith(game))
         self.assertFalse((self.root / 'extensions/superpowers.ts').exists())
         self.assertFalse(os.path.lexists(self.home / '.cursor'))
         poteto = self.root / 'skills/poteto-mode'
@@ -112,7 +131,7 @@ class LaunchTest(unittest.TestCase):
             path.parent.mkdir(exist_ok=True)
             path.write_text(name + '\n\n')
             files[name] = str(path)
-        m = dict(profile='p-dev', sources={}, origins={}, files=files,
+        m = dict(profile='pame-dev', sources={}, origins={}, files=files,
                  settings={'enableSkillCommands': True, 'packages': ['npm:managed@1'],
                            'extensions': ['-builtin:mcp']})
         reconcile(m)
@@ -159,7 +178,7 @@ class LaunchTest(unittest.TestCase):
         self.root.mkdir()
         settings = self.root / 'settings.json'
         settings.write_text('{"sentinel":"mine"}')
-        m = dict(profile='p-dev', sources={}, origins={}, files={}, settings={'theme': 'dark'})
+        m = dict(profile='pame-dev', sources={}, origins={}, files={}, settings={'theme': 'dark'})
         lock = self.root / 'settings.json.lock'
         lock.mkdir()
         with patch('profile.sm') as cli:
@@ -186,7 +205,7 @@ class LaunchTest(unittest.TestCase):
         self.enterContext(patch.dict(os.environ, self.env, clear=True))
         self.root.mkdir()
         files = {'AGENTS.md': __file__, 'rules/a.md': __file__}
-        m = dict(profile='p-dev', sources={}, origins={}, files=files,
+        m = dict(profile='pame-dev', sources={}, origins={}, files=files,
                  settings={'theme': 'dark', 'enableSkillCommands': True, 'extensions': ['-builtin:mcp'],
                            'packages': ['npm:pi-hermes-memory@0.13.0']})
         with patch('profile.sm', side_effect=AssertionError('unexpected CLI call')) as cli:
@@ -231,7 +250,7 @@ class LaunchTest(unittest.TestCase):
         with tempfile.TemporaryFile('w+') as errors, subprocess.Popen(
                 cmd, cwd=self.project, env=env, text=True, start_new_session=True,
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errors) as proc:
-            timer = threading.Timer(360, os.killpg, args=(proc.pid, signal.SIGKILL))
+            timer = threading.Timer(360 if offline else 600, os.killpg, args=(proc.pid, signal.SIGKILL))
             timer.start()
 
             def request(kind, **kwargs):
@@ -247,9 +266,9 @@ class LaunchTest(unittest.TestCase):
             try:
                 commands = request('get_commands')['commands']
                 names = [c['name'] for c in commands]
-                self.assertIn('skill:poteto-mode', names)
+                required = {'skill:poteto-mode', 'skill:game-from-ontology', 'skill:router', 'skill:ontology'}
                 self.assertNotIn('skill:using-superpowers', names)
-                self.assertNotIn('skill:router', names)
+                self.assertFalse(required.difference(names))
                 request('prompt', message='/skill:poteto-mode check two words')
                 for line in proc.stdout:
                     if json.loads(line).get('type') == 'agent_settled':
@@ -286,13 +305,14 @@ class LaunchTest(unittest.TestCase):
         parts = [Path('AGENTS.md'), *sorted(Path('rules').glob('*.md'))]
         compiled = '\n\n'.join(path.read_text().rstrip() for path in parts)
         self.assertEqual(data['prompt'].count(compiled), 1)
-        for name in ('.agent', '.agents', '.pi', '.claude', '.cursor', '.pi-p-dev', '.agents-power-dev'):
+        for name in ('.agent', '.agents', '.pi', '.claude', '.cursor', '.pi-pame-dev',
+                     '.agents-power-dev', '.agents-game-dev', '.agents-p-dev'):
             self.assertFalse(os.path.lexists(self.home / name), name)
 
     @unittest.skipUnless('PI_LAUNCHER' in os.environ, 'set PI_LAUNCHER and PI_MANIFEST for native Linux RPC')
     def test_native(self):
         manifest = json.loads(Path(os.environ['PI_MANIFEST']).read_text())
-        self.assertEqual(manifest['profile'], 'p-dev')
+        self.assertEqual(manifest['profile'], 'pame-dev')
         self.assertCountEqual(manifest['origins'], MANAGED)
         for name, origin in manifest['origins'].items():
             for requirement in origin.get('requires', []):

@@ -1,5 +1,5 @@
 {
-  description = "pi coding agent, pre-loaded with the pi-p-dev profile";
+  description = "pi coding agent, pre-loaded with the pi-pame-dev profile";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
@@ -52,7 +52,10 @@
         };
 
       overlay = final: prev: {
-        pi-p-dev = final.callPackage ./package.nix { mkManifest = mkManifest final; };
+        pi-pame-dev = final.callPackage ./package.nix {
+          profileName = "pi-pame-dev";
+          mkManifest = mkManifest final;
+        };
         skills-manager-cli = final.callPackage ./skills-manager.nix { };
       };
     in
@@ -64,7 +67,7 @@
           overlays = [ overlay ];
         };
         fullManifest = mkManifest pkgs { profile = null; };
-        stub = pkgs.pi-p-dev.override {
+        stub = pkgs.pi-pame-dev.override {
           pi-coding-agent = pkgs.writeShellScriptBin "pi" ''
             exec python3 - "$@" <<'PY'
             import fcntl, json, os, sys
@@ -87,8 +90,8 @@
       in
       {
         packages.${system} = {
-          default = pkgs.pi-p-dev;
-          inherit (pkgs) pi-p-dev skills-manager-cli;
+          default = pkgs.pi-pame-dev;
+          inherit (pkgs) pi-pame-dev skills-manager-cli;
         };
 
         checks.${system} = {
@@ -128,13 +131,13 @@
           };
           default = {
             type = "app";
-            program = "${pkgs.pi-p-dev}/bin/pi-p-dev";
-            meta.description = "pi coding agent running the pi-p-dev profile";
+            program = "${pkgs.pi-pame-dev}/bin/pi-pame-dev";
+            meta.description = "pi coding agent running the pi-pame-dev profile";
           };
-          pi-p-dev = {
+          pi-pame-dev = {
             type = "app";
-            program = "${pkgs.pi-p-dev}/bin/pi-p-dev";
-            meta.description = "pi coding agent running the pi-p-dev profile";
+            program = "${pkgs.pi-pame-dev}/bin/pi-pame-dev";
+            meta.description = "pi coding agent running the pi-pame-dev profile";
           };
         };
 

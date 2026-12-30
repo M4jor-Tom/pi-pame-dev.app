@@ -25,3 +25,4 @@ in
   "frontend-design"
 ] ++ collection "ponytail" ++ collection "ui-ux-pro-max"
 ++ builtins.filter (id: !(builtins.elem id unsupported)) (collection "pstack")
+++ collection "gamedev" ++ [ "ontology" "game-from-ontology" ]

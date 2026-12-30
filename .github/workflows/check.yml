@@ -31,6 +31,6 @@ jobs:
           fi
           nix flake check -L "${flags[@]}"
           out=$(nix build --no-link --print-out-paths "${flags[@]}")
-          manifest=$(nix build .#pi-p-dev.manifest --no-link --print-out-paths "${flags[@]}")
-          PI_LAUNCHER="$out/bin/pi-p-dev" PI_MANIFEST="$manifest" \
+          manifest=$(nix build .#pi-pame-dev.manifest --no-link --print-out-paths "${flags[@]}")
+          PI_LAUNCHER="$out/bin/pi-pame-dev" PI_MANIFEST="$manifest" \
             python3 -m unittest discover -s tests -p test_launch.py -k test_native -v

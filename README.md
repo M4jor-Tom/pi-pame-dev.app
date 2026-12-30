@@ -1,9 +1,10 @@
-# pi-p-dev.app
+# pi-pame-dev.app
 
-This standalone Nix flake runs [Pi](https://pi.dev) with pstack and
-Ponytail. It keeps the caller's working directory and arguments. First launch
-creates a fresh `~/.agents-p-dev`, **not** a clone. It rejects `--agent-dir`
-and does not migrate a legacy profile. Log in separately to use a model.
+This standalone Nix flake runs [Pi](https://pi.dev) with pstack, Ponytail
+and ontology-first game development. It keeps the caller's working directory
+and arguments. First launch creates a fresh `~/.agents-pame-dev`, **not** a
+clone. It rejects `--agent-dir` and does not migrate a legacy profile.
+Log in separately to use a model.
 
 ## Use pstack
 
@@ -36,8 +37,8 @@ export SKILLS_LIBRARY=/absolute/path/to/skills-library
 flags=(--override-input skills-library "path:$SKILLS_LIBRARY" --no-write-lock-file)
 nix flake check -L "${flags[@]}"
 out=$(nix build --no-link --print-out-paths "${flags[@]}")
-manifest=$(nix build .#pi-p-dev.manifest --no-link --print-out-paths "${flags[@]}")
-PI_LAUNCHER="$out/bin/pi-p-dev" PI_MANIFEST="$manifest" \
+manifest=$(nix build .#pi-pame-dev.manifest --no-link --print-out-paths "${flags[@]}")
+PI_LAUNCHER="$out/bin/pi-pame-dev" PI_MANIFEST="$manifest" \
   python3 -m unittest discover -s tests -p test_launch.py -k test_native -v
 ```
 
@@ -53,7 +54,7 @@ revision to `flake.lock`. Until then the unoverridden CI and release commands
 are not ready. After locking, omit the override or use the published app:
 
 ```bash
-nix run github:M4jor-Tom/pi-p-dev.app
+nix run github:M4jor-Tom/pi-pame-dev.app
 ```
 
 For a local launch use `nix run . "${flags[@]}"`. First use needs network for
@@ -64,10 +65,12 @@ catalog without deploying to a profile.
 
 ## Ownership and recovery
 
-- `skills.nix` selects 70 skills including Context7, Graphify, llm-council,
-  MarkItDown, Playwright CLI, frontend-design, UI/UX, Ponytail and pstack.
+- `skills.nix` selects 152 skills: the 70 from `pi-p-dev`, the gamedev
+  collection (including `router`), `ontology` and `game-from-ontology`.
+  Start a game with `/skill:game-from-ontology`. See `rules/40-game.md` for
+  the order of work and the prototype and game-jam exceptions.
   Skills Manager installs missing trees under `~/.skills-manager/skills` and
-  deploys individual symlinks for `pi-p-dev`. Three more skills come from
+  deploys individual symlinks for `pi-pame-dev`. Three more skills come from
   npm packages, not duplicate links. No Git skill packages are needed.
 - `extensions.nix` pins Hermes memory, the MCP adapter, subagents, workspace
   history and ultra-compact. Ponytail uses its catalog pin and reads the
@@ -96,3 +99,5 @@ catalog without deploying to a profile.
 `pandoc`, `poppler-utils`, `yt-dlp`, and Linux-only `wl-clipboard`.
 Playwright CLI and its browsers are installed on demand. Nixpkgs Graphify may
 be newer than the skill's 0.8.30 reference; `uv` is available for tooling.
+Game engines and task-specific tools (Pillow, Luau, `butler`, `steamcmd`)
+are not bundled. Check project requirements before running skill scripts.
